@@ -29,6 +29,7 @@ function iniciarMicro() {
 }
 
 function empezarGrabar() {
+  // cada grabacion es un SoundFile nuevo, asi no se pisan las tomas anteriores
   grabacion = new p5.SoundFile();
   grabador.record(grabacion);
   grabando = true;
@@ -37,6 +38,7 @@ function empezarGrabar() {
 function pararGrabar() {
   grabador.stop();
   grabando = false;
+  Selector.añadirToma(grabacion);
 }
 
 // 32 barras desde abajo segun las frecuencias
