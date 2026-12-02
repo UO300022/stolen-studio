@@ -27,13 +27,17 @@ function iniciarMicro() {
 // grabar
 function empezarGrabar() {
   grabacion = new p5.SoundFile();
-  grabador.record(grabacion);
+  grabador.record(grabacion, 0, guardarToma);
   grabando = true;
 }
 
 function pararGrabar() {
   grabador.stop();
   grabando = false;
+}
+
+// guardar toma
+function guardarToma() {
   Selector.añadirToma(grabacion);
 }
 
