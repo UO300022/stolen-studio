@@ -1,5 +1,4 @@
-// Stolen Studio - pruebas del micrófono
-
+// botones
 let botonMicro;
 let botonGrabar;
 let botonEscuchar;
@@ -16,10 +15,9 @@ function setup() {
   botonEscuchar = createButton("Escuchar grabación");
   botonEscuchar.mousePressed(pulsarEscuchar);
 
+  // selector
   Selector.iniciar();
 
-  // cuando se graba una toma nueva o se cambia de toma, suena la elegida
-  // (primero se paran las demas de esa seccion para que no suenen dos a la vez)
   Selector.alCambiar = function (seccion, toma) {
     Selector.tomas[seccion].forEach(function (t) {
       t.stop();
@@ -29,8 +27,6 @@ function setup() {
     }
   };
 
-  // PRUEBA: abre la seccion 0 a mano porque todavia no hay cancion con marcas
-  // OJO: quitar esta linea cuando la cancion llame a Selector.abrir(i)
   Selector.abrir(0);
 }
 
@@ -46,7 +42,6 @@ function draw() {
     dibujarVolumen();
     dibujarBarras();
 
-    // en que seccion estamos y que toma esta elegida
     Selector.dibujar(20, 75);
 
     if (grabando == true) {
@@ -59,9 +54,8 @@ function draw() {
   }
 }
 
+// teclas
 function keyPressed() {
-  // flechas arriba/abajo para cambiar de toma y Enter para el visto bueno
-  // (si el selector esta cerrado no hace nada)
   Selector.manejarTecla(key);
 }
 
@@ -72,13 +66,10 @@ function pulsarMicro() {
 }
 
 function pulsarGrabar() {
-  // sin micro no se puede grabar
-  // (mic.enabled es false si el navegador no ha dado permiso todavia)
   if (microActivo == false || mic.enabled == false) {
     return;
   }
 
-  // solo se graba si el selector esta abierto, si no la toma se perderia
   if (Selector.activo == false) {
     return;
   }
@@ -91,12 +82,10 @@ function pulsarGrabar() {
     botonGrabar.html("Grabar");
   }
 
-  // OJO: quita el foco del boton, si no al pulsar Enter se vuelve a pulsar "Grabar"
   botonGrabar.elt.blur();
 }
 
 function pulsarEscuchar() {
-  // solo si hay algo grabado y no estamos grabando
   if (grabacion != null && grabando == false) {
     grabacion.play();
   }
