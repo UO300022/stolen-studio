@@ -56,6 +56,10 @@ function draw() {
 
 // teclas
 function keyPressed() {
+  if (grabando == true) {
+    return;
+  }
+
   Selector.manejarTecla(key);
 }
 
