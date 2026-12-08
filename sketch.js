@@ -37,6 +37,7 @@ function setup() {
   botonDescargar.hide();
 
   // retraso
+  createSpan(" Retraso ");
   sliderRetraso = createSlider(0, 300, 0, 5);
 
   // selector
@@ -100,16 +101,25 @@ function keyPressed() {
     return;
   }
 
+  if (key == "r" || key == "R") {
+    pulsarGrabar();
+    return;
+  }
+
   Selector.manejarTecla(key);
 }
 
 function pulsarMicro() {
+  botonMicro.elt.blur();
+
   if (microActivo == false) {
     iniciarMicro();
   }
 }
 
 function pulsarGrabar() {
+  botonGrabar.elt.blur();
+
   if (microActivo == false || mic.enabled == false) {
     return;
   }
@@ -123,11 +133,11 @@ function pulsarGrabar() {
   }
 
   grabarSeccion();
-
-  botonGrabar.elt.blur();
 }
 
 function pulsarEscuchar() {
+  botonEscuchar.elt.blur();
+
   if (Selector.activo == false) {
     return;
   }
@@ -136,6 +146,8 @@ function pulsarEscuchar() {
 }
 
 function pulsarCancion() {
+  botonCancion.elt.blur();
+
   if (microActivo == false || cancionSonando == true || Selector.activo == true) {
     return;
   }

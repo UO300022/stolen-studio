@@ -213,6 +213,8 @@ function actualizarCancion() {
 
 // escuchar version
 function escucharVersion() {
+  botonVersion.elt.blur();
+
   if (modoVersion == "descargando") {
     return;
   }
@@ -234,6 +236,8 @@ function escucharVersion() {
 
 // descargar
 function descargarVersion() {
+  botonDescargar.elt.blur();
+
   if (modoVersion != "nada") {
     return;
   }
@@ -337,4 +341,22 @@ function dibujarEstadoCancion() {
   }
 
   text(texto, width / 2, 205);
+
+  // parado
+  if (Selector.activo == true && faseSeccion == "nada" && cancionSonando == false) {
+    fill(30, 230);
+    rect(100, 195, 600, 140, 6);
+
+    fill(255);
+    textSize(28);
+    text("Parado en: " + datosCancion.secciones[Selector.seccion].nombre, width / 2, 225);
+
+    textSize(16);
+    text("GRABAR (o tecla R): cantar esta parte", width / 2, 265);
+    text("↑ ↓: cambiar de toma    ENTER: seguir la canción", width / 2, 290);
+
+    fill(170);
+    textSize(14);
+    text("Si no grabas nada, se queda la voz original", width / 2, 315);
+  }
 }
