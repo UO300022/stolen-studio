@@ -2,6 +2,12 @@
 let botonMicro;
 let botonGrabar;
 let botonEscuchar;
+let botonCancion;
+
+// carga
+function preload() {
+  cargarCancion();
+}
 
 function setup() {
   createCanvas(800, 500);
@@ -15,6 +21,9 @@ function setup() {
   botonEscuchar = createButton("Escuchar grabación");
   botonEscuchar.mousePressed(pulsarEscuchar);
 
+  botonCancion = createButton("Empezar canción");
+  botonCancion.mousePressed(pulsarCancion);
+
   // selector
   Selector.iniciar();
 
@@ -27,7 +36,7 @@ function setup() {
     }
   };
 
-  Selector.abrir(0);
+  Selector.alCerrar = seguirCancion;
 }
 
 function draw() {
@@ -39,10 +48,19 @@ function draw() {
     textAlign(CENTER, CENTER);
     text("Pulsa \"Activar micrófono\" para empezar", width / 2, height / 2);
   } else {
+    actualizarCancion();
+
     dibujarVolumen();
     dibujarBarras();
+    dibujarSecciones();
+    dibujarEstadoCancion();
 
-    Selector.dibujar(20, 75);
+    // selector
+    fill(220);
+    rect(15, 70, 470, 56, 4);
+    textSize(14);
+    textAlign(LEFT, CENTER);
+    Selector.dibujar(20, 87);
 
     if (grabando == true) {
       fill(230, 50, 50);
@@ -93,4 +111,12 @@ function pulsarEscuchar() {
   if (grabacion != null && grabando == false) {
     grabacion.play();
   }
+}
+
+function pulsarCancion() {
+  if (microActivo == false || cancionSonando == true || Selector.activo == true) {
+    return;
+  }
+
+  empezarCancion();
 }

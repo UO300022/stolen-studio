@@ -49,7 +49,7 @@ function dibujarBarras() {
   noStroke();
   for (let i = 0; i < 32; i++) {
     let valor = espectro[i];
-    let alto = map(valor, 0, 255, 0, height - 120);
+    let alto = map(valor, 0, 255, 0, height - 240);
 
     if (valor > 200) {
       fill(230, 50, 50);
