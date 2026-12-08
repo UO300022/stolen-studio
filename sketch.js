@@ -3,6 +3,7 @@ let botonMicro;
 let botonGrabar;
 let botonEscuchar;
 let botonCancion;
+let sliderRetraso;
 
 // carga
 function preload() {
@@ -24,17 +25,13 @@ function setup() {
   botonCancion = createButton("Empezar canción");
   botonCancion.mousePressed(pulsarCancion);
 
+  // retraso
+  sliderRetraso = createSlider(0, 300, 0, 5);
+
   // selector
   Selector.iniciar();
 
-  Selector.alCambiar = function (seccion, toma) {
-    Selector.tomas[seccion].forEach(function (t) {
-      t.stop();
-    });
-    if (toma != null) {
-      toma.play();
-    }
-  };
+  Selector.alCambiar = probarToma;
 
   Selector.alCerrar = seguirCancion;
 }
@@ -51,6 +48,12 @@ function draw() {
     actualizarCancion();
 
     dibujarVolumen();
+
+    fill(255);
+    textSize(14);
+    textAlign(RIGHT, CENTER);
+    text("Retraso: " + sliderRetraso.value() + " ms", width - 20, 55);
+
     dibujarBarras();
     dibujarSecciones();
     dibujarEstadoCancion();
@@ -74,7 +77,7 @@ function draw() {
 
 // teclas
 function keyPressed() {
-  if (grabando == true) {
+  if (faseSeccion == "cuenta" || faseSeccion == "grabando") {
     return;
   }
 
@@ -96,21 +99,21 @@ function pulsarGrabar() {
     return;
   }
 
-  if (grabando == false) {
-    empezarGrabar();
-    botonGrabar.html("Parar");
-  } else {
-    pararGrabar();
-    botonGrabar.html("Grabar");
+  if (faseSeccion == "cuenta" || faseSeccion == "grabando") {
+    return;
   }
+
+  grabarSeccion();
 
   botonGrabar.elt.blur();
 }
 
 function pulsarEscuchar() {
-  if (grabacion != null && grabando == false) {
-    grabacion.play();
+  if (Selector.activo == false) {
+    return;
   }
+
+  probarToma(Selector.seccion, Selector.vozDe(Selector.seccion));
 }
 
 function pulsarCancion() {
