@@ -7,6 +7,10 @@ let tomas = [];
 let opcion = [];
 let elegida = [];
 
+// por toma
+let efectoTomas = [];
+let golpesTomas = [];
+
 // vaciar
 function iniciarSelector(numSecciones) {
   selectorActivo = false;
@@ -14,11 +18,15 @@ function iniciarSelector(numSecciones) {
   tomas = [];
   opcion = [];
   elegida = [];
+  efectoTomas = [];
+  golpesTomas = [];
 
   for (let i = 0; i < numSecciones; i++) {
     tomas.push([]);
     opcion.push("original");
     elegida.push(null);
+    efectoTomas.push([]);
+    golpesTomas.push([]);
   }
 }
 
@@ -56,13 +64,15 @@ function vozDe(i) {
 }
 
 // toma nueva
-function añadirToma(audio) {
+function añadirToma(audio, golpes) {
   if (selectorActivo == false) {
     return;
   }
 
   let i = seccionSelector;
   tomas[i].push(audio);
+  efectoTomas[i].push("ninguno");
+  golpesTomas[i].push(golpes);
   opcion[i] = "toma";
   elegida[i] = audio;
   probarSeccion(i);
@@ -152,6 +162,8 @@ function manejarTeclaSelector(tecla) {
     cerrarSelector();
   } else if (tecla == "g" || tecla == "G") {
     usarEnGrupo();
+  } else if (tecla == "e" || tecla == "E") {
+    siguienteEfecto();
   }
 }
 
@@ -163,6 +175,49 @@ function seccionDeToma(audio) {
     }
   }
   return -1;
+}
+
+// efecto
+function efectoDe(audio) {
+  let s = seccionDeToma(audio);
+  let j = tomas[s].indexOf(audio);
+  return efectoTomas[s][j];
+}
+
+// golpes
+function golpesDe(audio) {
+  let s = seccionDeToma(audio);
+  let j = tomas[s].indexOf(audio);
+  return golpesTomas[s][j];
+}
+
+// boton efecto
+function ponerEfecto(nombre) {
+  if (selectorActivo == false || faseSeccion == "cuenta" || faseSeccion == "grabando") {
+    return;
+  }
+
+  let audio = vozDe(seccionSelector);
+  if (audio == null) {
+    return;
+  }
+
+  let s = seccionDeToma(audio);
+  let j = tomas[s].indexOf(audio);
+  efectoTomas[s][j] = nombre;
+  probarSeccion(seccionSelector);
+}
+
+// tecla e
+function siguienteEfecto() {
+  let audio = vozDe(seccionSelector);
+  if (audio == null) {
+    return;
+  }
+
+  let n = nombresEfectos.indexOf(efectoDe(audio));
+  n = (n + 1) % nombresEfectos.length;
+  ponerEfecto(nombresEfectos[n]);
 }
 
 // texto
@@ -179,6 +234,9 @@ function textoOpcion(i) {
   if (s != i) {
     texto = texto + " (de " + datosCancion.secciones[s].nombre + ")";
   }
+  if (efectoDe(elegida[i]) != "ninguno") {
+    texto = texto + " · " + efectoDe(elegida[i]);
+  }
   return texto;
 }
 
@@ -193,5 +251,5 @@ function dibujarSelector(x, y) {
 
   let nombre = datosCancion.secciones[seccionSelector].nombre;
   text(nombre + " — " + textoOpcion(seccionSelector), x, y);
-  text("↑ ↓: cambiar   G: usar en su grupo   Enter: seguir", x, y + 22);
+  text("↑ ↓: cambiar   G: usar en su grupo   E: efecto   Enter: seguir", x, y + 22);
 }

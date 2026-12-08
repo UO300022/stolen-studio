@@ -28,6 +28,7 @@ function iniciarMicro() {
 // grabar
 function empezarGrabar() {
   grabacion = new p5.SoundFile();
+  golpesGrabando = [];
   grabador.record(grabacion, 0, guardarToma);
   grabando = true;
 }
@@ -45,7 +46,7 @@ function guardarToma() {
     return;
   }
 
-  añadirToma(grabacion);
+  añadirToma(grabacion, golpesGrabando);
 }
 
 // barras

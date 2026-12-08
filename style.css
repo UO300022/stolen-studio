@@ -43,7 +43,8 @@ button {
   border-radius: 0;
 }
 
-button.cargada {
+button.cargada,
+button.marcado {
   background: yellow;
 }
 

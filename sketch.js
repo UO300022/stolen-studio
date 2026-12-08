@@ -12,21 +12,28 @@ let botonAnteriores;
 let botonSiguientes;
 let paginaCanciones = 0;
 
+// efectos y sonidos
+let botonesEfectos = [];
+let botonesSonidos = [];
+
 // sliders
 let sliderRetraso;
 let sliderMusica;
 let sliderVoz;
 let sliderTuVoz;
+let sliderSonidos;
 
 // valores
 let textoRetraso;
 let textoMusica;
 let textoVoz;
 let textoTuVoz;
+let textoSonidos;
 
 // carga
 function preload() {
   cargarIndice();
+  cargarListaSonidos();
 }
 
 function setup() {
@@ -98,6 +105,34 @@ function setup() {
   botonDescargar.mousePressed(descargarVersion);
   botonDescargar.hide();
 
+  // efecto
+  let grupoEfecto = crearGrupo("Efecto", panel);
+  let textosEfectos = ["Ninguno", "Eco", "Catedral", "Radio", "Distorsión"];
+
+  for (let k = 0; k < nombresEfectos.length; k++) {
+    let boton = createButton(textosEfectos[k]);
+    boton.parent(grupoEfecto);
+    boton.mousePressed(function () {
+      boton.elt.blur();
+      ponerEfecto(nombresEfectos[k]);
+    });
+    botonesEfectos.push(boton);
+  }
+
+  // sonidos
+  let grupoSonidos = crearGrupo("Sonidos", panel);
+
+  for (let n = 0; n < listaSonidos.sonidos.length; n++) {
+    let datos = listaSonidos.sonidos[n];
+    let boton = createButton(datos.tecla + " " + datos.nombre);
+    boton.parent(grupoSonidos);
+    boton.mousePressed(function () {
+      boton.elt.blur();
+      pulsarSonido(n);
+    });
+    botonesSonidos.push(boton);
+  }
+
   // volumen
   let grupoVolumen = crearGrupo("Volumen", panel);
 
@@ -113,6 +148,10 @@ function setup() {
   sliderTuVoz = createSlider(0, 100, 100, 1);
   sliderTuVoz.parent(grupoVolumen);
 
+  textoSonidos = crearFila("Sonidos", grupoVolumen);
+  sliderSonidos = createSlider(0, 100, 80, 1);
+  sliderSonidos.parent(grupoVolumen);
+
   textoRetraso = crearFila("Retraso", grupoVolumen);
   sliderRetraso = createSlider(0, 300, 0, 5);
   sliderRetraso.parent(grupoVolumen);
@@ -125,6 +164,8 @@ function setup() {
     "<b>R</b> grabar<br>" +
     "<b>↑ ↓</b> original, silencio o tomas<br>" +
     "<b>G</b> usar en su grupo<br>" +
+    "<b>E</b> efecto de la toma<br>" +
+    "<b>1-9</b> sonidos<br>" +
     "<b>Enter</b> seguir la canción<br>" +
     "<b>Esc</b> cancelar grabación"
   );
@@ -132,6 +173,8 @@ function setup() {
 
   // selector
   iniciarSelector(0);
+  crearEfectos();
+  cargarSonidos();
 }
 
 // grupo
@@ -203,6 +246,22 @@ function crearFila(nombre, grupo) {
   return valor;
 }
 
+// efecto marcado
+function mostrarEfecto() {
+  let actual = "";
+  if (hayCancion() == true && selectorActivo == true && vozDe(seccionSelector) != null) {
+    actual = efectoDe(vozDe(seccionSelector));
+  }
+
+  for (let k = 0; k < botonesEfectos.length; k++) {
+    if (nombresEfectos[k] == actual) {
+      botonesEfectos[k].addClass("marcado");
+    } else {
+      botonesEfectos[k].removeClass("marcado");
+    }
+  }
+}
+
 function draw() {
   background(30);
 
@@ -211,6 +270,8 @@ function draw() {
   textoVoz.html(sliderVoz.value() + " %");
   textoTuVoz.html(sliderTuVoz.value() + " %");
   textoRetraso.html(sliderRetraso.value() + " ms");
+  textoSonidos.html(sliderSonidos.value() + " %");
+  mostrarEfecto();
 
   fill(255);
   textSize(22);
@@ -263,6 +324,13 @@ function draw() {
 
 // teclas
 function keyPressed() {
+  // sonidos siempre
+  let n = sonidoDeTecla(key);
+  if (n != -1) {
+    pulsarSonido(n);
+    return false;
+  }
+
   if (microActivo == false || hayCancion() == false || modoVersion == "descargando") {
     return;
   }

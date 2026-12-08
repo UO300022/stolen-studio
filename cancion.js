@@ -162,6 +162,7 @@ function sonarDesde(segundo, conVoz) {
 function pararCancion() {
   instrumental.stop();
   vozOriginal.stop();
+  pararSonidos();
 
   for (let i = 0; i < tomas.length; i++) {
     for (let j = 0; j < tomas[i].length; j++) {
@@ -191,7 +192,16 @@ function ponerToma(seccion, toma) {
   let dura = min(toma.duration() - retraso, s.fin - s.inicio);
 
   if (retraso < toma.duration()) {
+    conectarEfecto(toma, efectoDe(toma));
     toma.play(espera, 1, volumenTuVoz, retraso, dura);
+  }
+
+  // sonidos
+  let golpes = golpesDe(toma);
+  for (let k = 0; k < golpes.length; k++) {
+    if (golpes[k].segundo < s.fin - s.inicio) {
+      tocarSonido(golpes[k].sonido, espera + golpes[k].segundo);
+    }
   }
 }
 
@@ -547,10 +557,11 @@ function dibujarEstadoCancion() {
     textSize(14);
     text("R: grabar    ESPACIO: escuchar    ← →: otra sección", width / 2, 245);
     text("↑ ↓: original, silencio o tomas    G: usar en su grupo    ENTER: seguir", width / 2, 265);
+    text("E: efecto de la toma    1-9: sonidos (si grabas, se quedan en la toma)", width / 2, 285);
 
     fill(170);
     textSize(13);
-    text("Si no grabas nada, se queda la voz original", width / 2, 285);
+    text("Si no grabas nada, se queda la voz original", width / 2, 305);
 
     dibujarLetraSeccion(seccionSelector);
   }
@@ -624,10 +635,10 @@ function dibujarLetraSeccion(seccion) {
     }
   }
 
-  let paso = min(20, 170 / lineas.length);
+  let paso = min(20, 155 / lineas.length);
   fill(230, 200, 120);
   textSize(min(15, paso - 2));
   for (let i = 0; i < lineas.length; i++) {
-    text(lineas[i], width / 2, 315 + i * paso);
+    text(lineas[i], width / 2, 330 + i * paso);
   }
 }
