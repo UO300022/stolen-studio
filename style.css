@@ -78,3 +78,14 @@ input[type=range] {
   font-size: 13px;
   line-height: 1.7;
 }
+
+/* canciones */
+button.cargada {
+  background: #2f6f69;
+  border-color: #5cc;
+}
+
+.pasar {
+  display: flex;
+  gap: 6px;
+}

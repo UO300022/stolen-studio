@@ -6,6 +6,12 @@ let botonCancion;
 let botonVersion;
 let botonDescargar;
 
+// canciones
+let botonesCanciones = [];
+let botonAnteriores;
+let botonSiguientes;
+let paginaCanciones = 0;
+
 // sliders
 let sliderRetraso;
 let sliderMusica;
@@ -20,7 +26,7 @@ let textoTuVoz;
 
 // carga
 function preload() {
-  cargarCancion();
+  cargarIndice();
 }
 
 function setup() {
@@ -33,6 +39,32 @@ function setup() {
 
   let panel = createDiv();
   panel.parent(pagina);
+
+  // canciones
+  let grupoCanciones = crearGrupo("Canciones", panel);
+
+  for (let k = 0; k < 10; k++) {
+    let boton = createButton("");
+    boton.parent(grupoCanciones);
+    boton.mousePressed(function () {
+      elegirCancion(paginaCanciones * 10 + k);
+    });
+    botonesCanciones.push(boton);
+  }
+
+  let pasar = createDiv();
+  pasar.class("pasar");
+  pasar.parent(grupoCanciones);
+
+  botonAnteriores = createButton("Anteriores");
+  botonAnteriores.parent(pasar);
+  botonAnteriores.mousePressed(pulsarAnteriores);
+
+  botonSiguientes = createButton("Siguientes");
+  botonSiguientes.parent(pasar);
+  botonSiguientes.mousePressed(pulsarSiguientes);
+
+  mostrarCanciones();
 
   // microfono
   let grupoMicro = crearGrupo("Micrófono", panel);
@@ -119,6 +151,47 @@ function crearGrupo(titulo, panel) {
   return grupo;
 }
 
+// lista canciones
+function mostrarCanciones() {
+  for (let k = 0; k < 10; k++) {
+    let boton = botonesCanciones[k];
+    let n = paginaCanciones * 10 + k;
+
+    if (n < indice.canciones.length) {
+      let c = indice.canciones[n];
+      boton.html(c.titulo + " - " + c.artista);
+      boton.show();
+
+      // cargada
+      if (c.id == idCargada) {
+        boton.addClass("cargada");
+      } else {
+        boton.removeClass("cargada");
+      }
+    } else {
+      boton.hide();
+    }
+  }
+}
+
+function pulsarAnteriores() {
+  botonAnteriores.elt.blur();
+
+  if (paginaCanciones > 0) {
+    paginaCanciones = paginaCanciones - 1;
+    mostrarCanciones();
+  }
+}
+
+function pulsarSiguientes() {
+  botonSiguientes.elt.blur();
+
+  if ((paginaCanciones + 1) * 10 < indice.canciones.length) {
+    paginaCanciones = paginaCanciones + 1;
+    mostrarCanciones();
+  }
+}
+
 // nombre y valor
 function crearFila(nombre, grupo) {
   let fila = createDiv();
@@ -143,11 +216,21 @@ function draw() {
   textoTuVoz.html(sliderTuVoz.value() + " %");
   textoRetraso.html(sliderRetraso.value() + " ms");
 
-  if (microActivo == false) {
+  fill(255);
+  textSize(22);
+  textAlign(CENTER, CENTER);
+
+  if (cargando == true) {
+    text("Cargando...", width / 2, height / 2);
+  } else if (microActivo == false) {
+    text("Pulsa \"Activar micrófono\" para empezar", width / 2, height / 2);
+  } else if (idCargada == "") {
+    dibujarVolumen();
+    dibujarBarras();
     fill(255);
     textSize(22);
     textAlign(CENTER, CENTER);
-    text("Pulsa \"Activar micrófono\" para empezar", width / 2, height / 2);
+    text("Elige una canción en el panel", width / 2, 200);
   } else {
     actualizarCancion();
 
@@ -162,6 +245,7 @@ function draw() {
     dibujarVolumen();
     dibujarBarras();
     dibujarSecciones();
+    dibujarLetra();
     dibujarEstadoCancion();
 
     // selector
@@ -183,7 +267,7 @@ function draw() {
 
 // teclas
 function keyPressed() {
-  if (microActivo == false || modoVersion == "descargando") {
+  if (microActivo == false || hayCancion() == false || modoVersion == "descargando") {
     return;
   }
 
@@ -225,7 +309,7 @@ function keyPressed() {
 
 // clic barra
 function mousePressed() {
-  if (microActivo == false) {
+  if (microActivo == false || hayCancion() == false) {
     return;
   }
 
@@ -252,7 +336,7 @@ function pulsarMicro() {
 function pulsarGrabar() {
   botonGrabar.elt.blur();
 
-  if (microActivo == false || mic.enabled == false) {
+  if (microActivo == false || mic.enabled == false || hayCancion() == false) {
     return;
   }
 
@@ -270,7 +354,7 @@ function pulsarGrabar() {
 function pulsarEscuchar() {
   botonEscuchar.elt.blur();
 
-  if (microActivo == false || modoVersion == "descargando") {
+  if (microActivo == false || hayCancion() == false || modoVersion == "descargando") {
     return;
   }
 
@@ -284,7 +368,7 @@ function pulsarEscuchar() {
 function pulsarCancion() {
   botonCancion.elt.blur();
 
-  if (microActivo == false || cancionSonando == true || Selector.activo == true) {
+  if (microActivo == false || hayCancion() == false || cancionSonando == true || Selector.activo == true) {
     return;
   }
 

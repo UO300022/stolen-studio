@@ -1,3 +1,10 @@
+// canciones
+let direccionCanciones = "https://raw.githubusercontent.com/Mestrangis/stolen-studio-songs/main/";
+let indice;
+let idCargada = "";
+let cargando = false;
+let piezas = 0;
+
 // cancion
 let datosCancion;
 let instrumental;
@@ -21,11 +28,63 @@ let grabadorVersion;
 let archivoVersion;
 let versionLista = false;
 
-// carga
-function cargarCancion() {
-  datosCancion = loadJSON("canciones/toxic/cancion.json");
-  instrumental = loadSound("canciones/toxic/instrumental.mp3");
-  vozOriginal = loadSound("canciones/toxic/voz.mp3");
+// indice
+function cargarIndice() {
+  indice = loadJSON(direccionCanciones + "indice.json");
+}
+
+function hayCancion() {
+  return idCargada != "" && cargando == false;
+}
+
+// elegir
+function elegirCancion(n) {
+  if (cargando == true || modoVersion == "descargando") {
+    return;
+  }
+
+  // parar todo
+  if (hayCancion() == true) {
+    if (faseSeccion == "cuenta" || faseSeccion == "grabando") {
+      cancelarGrabacion();
+    }
+    pararCancion();
+  }
+
+  // vaciar
+  Selector.iniciar();
+  cancionSonando = false;
+  cancionTerminada = false;
+  versionLista = false;
+  posicion = 0;
+  siguienteParada = -1;
+  faseSeccion = "nada";
+  modoVersion = "nada";
+
+  // cargar
+  let id = indice.canciones[n].id;
+  let carpeta = direccionCanciones + id + "/";
+  idCargada = id;
+  cargando = true;
+  piezas = 0;
+  datosCancion = loadJSON(carpeta + "cancion.json", piezaCargada, errorCarga);
+  instrumental = loadSound(carpeta + "instrumental.mp3", piezaCargada, errorCarga);
+  vozOriginal = loadSound(carpeta + "voz.mp3", piezaCargada, errorCarga);
+
+  mostrarCanciones();
+}
+
+function piezaCargada() {
+  piezas = piezas + 1;
+  if (piezas == 3) {
+    cargando = false;
+  }
+}
+
+function errorCarga() {
+  cargando = false;
+  idCargada = "";
+  mostrarCanciones();
 }
 
 // tiempo
@@ -383,7 +442,7 @@ function descargarVersion() {
 }
 
 function guardarVersion() {
-  saveSound(archivoVersion, "mi-version-toxic.wav");
+  saveSound(archivoVersion, "mi-version-" + idCargada + ".wav");
 }
 
 // barra secciones
@@ -476,19 +535,97 @@ function dibujarEstadoCancion() {
 
   // parado
   if (Selector.activo == true && faseSeccion == "nada" && cancionSonando == false) {
-    fill(30, 230);
-    rect(100, 195, 600, 140, 6);
+    fill(30, 235);
+    rect(60, 190, 680, 300, 6);
 
     fill(255);
-    textSize(28);
-    text("Parado en: " + datosCancion.secciones[Selector.seccion].nombre, width / 2, 225);
+    textSize(26);
+    text("Parado en: " + datosCancion.secciones[Selector.seccion].nombre, width / 2, 215);
 
-    textSize(16);
-    text("R: grabar    ESPACIO: escuchar    ← →: otra sección", width / 2, 265);
-    text("↑ ↓: cambiar de toma    ENTER: seguir la canción", width / 2, 290);
+    textSize(14);
+    text("R: grabar    ESPACIO: escuchar    ← →: otra sección", width / 2, 245);
+    text("↑ ↓: cambiar de toma    ENTER: seguir la canción", width / 2, 265);
 
     fill(170);
-    textSize(14);
-    text("Si no grabas nada, se queda la voz original", width / 2, 315);
+    textSize(13);
+    text("Si no grabas nada, se queda la voz original", width / 2, 285);
+
+    dibujarLetraSeccion(Selector.seccion);
+  }
+}
+
+// letra
+function hayLetra() {
+  return datosCancion.letra != null && datosCancion.letra.length > 0;
+}
+
+// linea actual
+function lineaEn(t) {
+  let n = -1;
+  for (let i = 0; i < datosCancion.letra.length; i++) {
+    if (datosCancion.letra[i].tiempo <= t) {
+      n = i;
+    }
+  }
+  return n;
+}
+
+// sonando
+function dibujarLetra() {
+  if (cancionSonando == false || hayLetra() == false) {
+    return;
+  }
+
+  let letra = datosCancion.letra;
+  let n = lineaEn(tiempoCancion());
+
+  let actual = "";
+  if (n != -1) {
+    actual = letra[n].texto;
+  }
+
+  // siguiente
+  let i = n + 1;
+  while (i < letra.length && letra[i].texto == "") {
+    i = i + 1;
+  }
+  let siguiente = "";
+  if (i < letra.length) {
+    siguiente = letra[i].texto;
+  }
+
+  fill(30, 235);
+  rect(20, 225, width - 40, 75, 6);
+
+  textAlign(CENTER, CENTER);
+  fill(255);
+  textSize(26);
+  text(actual, width / 2, 248);
+
+  fill(150);
+  textSize(16);
+  text(siguiente, width / 2, 282);
+}
+
+// parado
+function dibujarLetraSeccion(seccion) {
+  if (hayLetra() == false) {
+    return;
+  }
+
+  let s = datosCancion.secciones[seccion];
+  let lineas = [];
+  for (let i = 0; i < datosCancion.letra.length; i++) {
+    let l = datosCancion.letra[i];
+    if (l.tiempo >= s.inicio && l.tiempo < s.fin && l.texto != "") {
+      lineas.push(l.texto);
+    }
+  }
+
+  let paso = min(20, 170 / lineas.length);
+  fill(230, 200, 120);
+  textSize(min(15, paso - 2));
+  for (let i = 0; i < lineas.length; i++) {
+    text(lineas[i], width / 2, 315 + i * paso);
   }
 }
