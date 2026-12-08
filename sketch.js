@@ -3,9 +3,20 @@ let botonMicro;
 let botonGrabar;
 let botonEscuchar;
 let botonCancion;
-let sliderRetraso;
 let botonVersion;
 let botonDescargar;
+
+// sliders
+let sliderRetraso;
+let sliderMusica;
+let sliderVoz;
+let sliderTuVoz;
+
+// valores
+let textoRetraso;
+let textoMusica;
+let textoVoz;
+let textoTuVoz;
 
 // carga
 function preload() {
@@ -13,32 +24,79 @@ function preload() {
 }
 
 function setup() {
-  createCanvas(800, 500);
+  let lienzo = createCanvas(800, 500);
+
+  // pagina
+  let pagina = createDiv();
+  pagina.id("pagina");
+  lienzo.parent(pagina);
+
+  let panel = createDiv();
+  panel.parent(pagina);
+
+  // microfono
+  let grupoMicro = crearGrupo("Micrófono", panel);
 
   botonMicro = createButton("Activar micrófono");
+  botonMicro.parent(grupoMicro);
   botonMicro.mousePressed(pulsarMicro);
 
-  botonGrabar = createButton("Grabar");
-  botonGrabar.mousePressed(pulsarGrabar);
-
-  botonEscuchar = createButton("Escuchar grabación");
-  botonEscuchar.mousePressed(pulsarEscuchar);
+  // cancion
+  let grupoCancion = crearGrupo("Canción", panel);
 
   botonCancion = createButton("Empezar canción");
+  botonCancion.parent(grupoCancion);
   botonCancion.mousePressed(pulsarCancion);
 
-  // fin
+  botonGrabar = createButton("Grabar");
+  botonGrabar.parent(grupoCancion);
+  botonGrabar.mousePressed(pulsarGrabar);
+
+  botonEscuchar = createButton("Escuchar toma");
+  botonEscuchar.parent(grupoCancion);
+  botonEscuchar.mousePressed(pulsarEscuchar);
+
   botonVersion = createButton("Escuchar mi versión");
+  botonVersion.parent(grupoCancion);
   botonVersion.mousePressed(escucharVersion);
   botonVersion.hide();
 
   botonDescargar = createButton("Descargar");
+  botonDescargar.parent(grupoCancion);
   botonDescargar.mousePressed(descargarVersion);
   botonDescargar.hide();
 
-  // retraso
-  createSpan(" Retraso ");
+  // volumen
+  let grupoVolumen = crearGrupo("Volumen", panel);
+
+  textoMusica = crearFila("Música", grupoVolumen);
+  sliderMusica = createSlider(0, 100, 100, 1);
+  sliderMusica.parent(grupoVolumen);
+
+  textoVoz = crearFila("Voz original", grupoVolumen);
+  sliderVoz = createSlider(0, 100, 100, 1);
+  sliderVoz.parent(grupoVolumen);
+
+  textoTuVoz = crearFila("Tu voz", grupoVolumen);
+  sliderTuVoz = createSlider(0, 100, 100, 1);
+  sliderTuVoz.parent(grupoVolumen);
+
+  textoRetraso = crearFila("Retraso", grupoVolumen);
   sliderRetraso = createSlider(0, 300, 0, 5);
+  sliderRetraso.parent(grupoVolumen);
+
+  // teclas
+  let grupoTeclas = crearGrupo("Teclas", panel);
+  let lista = createDiv(
+    "<b>← →</b> sección anterior / siguiente<br>" +
+    "<b>Espacio</b> escuchar / parar<br>" +
+    "<b>R</b> grabar<br>" +
+    "<b>↑ ↓</b> cambiar de toma<br>" +
+    "<b>Enter</b> seguir la canción<br>" +
+    "<b>Esc</b> cancelar grabación"
+  );
+  lista.class("teclas");
+  lista.parent(grupoTeclas);
 
   // selector
   Selector.iniciar();
@@ -48,8 +106,42 @@ function setup() {
   Selector.alCerrar = seguirCancion;
 }
 
+// grupo
+function crearGrupo(titulo, panel) {
+  let grupo = createDiv();
+  grupo.class("grupo");
+  grupo.parent(panel);
+
+  let t = createDiv(titulo);
+  t.class("titulo");
+  t.parent(grupo);
+
+  return grupo;
+}
+
+// nombre y valor
+function crearFila(nombre, grupo) {
+  let fila = createDiv();
+  fila.class("fila");
+  fila.parent(grupo);
+
+  let n = createSpan(nombre);
+  n.parent(fila);
+
+  let valor = createSpan("");
+  valor.parent(fila);
+
+  return valor;
+}
+
 function draw() {
   background(30);
+
+  // valores
+  textoMusica.html(sliderMusica.value() + " %");
+  textoVoz.html(sliderVoz.value() + " %");
+  textoTuVoz.html(sliderTuVoz.value() + " %");
+  textoRetraso.html(sliderRetraso.value() + " ms");
 
   if (microActivo == false) {
     fill(255);
@@ -59,7 +151,7 @@ function draw() {
   } else {
     actualizarCancion();
 
-    if (cancionTerminada == true) {
+    if (versionLista == true) {
       botonVersion.show();
       botonDescargar.show();
     } else {
@@ -68,12 +160,6 @@ function draw() {
     }
 
     dibujarVolumen();
-
-    fill(255);
-    textSize(14);
-    textAlign(RIGHT, CENTER);
-    text("Retraso: " + sliderRetraso.value() + " ms", width - 20, 55);
-
     dibujarBarras();
     dibujarSecciones();
     dibujarEstadoCancion();
@@ -97,8 +183,31 @@ function draw() {
 
 // teclas
 function keyPressed() {
-  if (faseSeccion == "cuenta" || faseSeccion == "grabando") {
+  if (microActivo == false || modoVersion == "descargando") {
     return;
+  }
+
+  // grabando
+  if (faseSeccion == "cuenta" || faseSeccion == "grabando") {
+    if (key == "Escape") {
+      cancelarGrabacion();
+    }
+    return false;
+  }
+
+  if (key == "ArrowLeft") {
+    seccionAnterior();
+    return false;
+  }
+
+  if (key == "ArrowRight") {
+    seccionSiguiente();
+    return false;
+  }
+
+  if (key == " ") {
+    escucharSeccion();
+    return false;
   }
 
   if (key == "r" || key == "R") {
@@ -106,7 +215,30 @@ function keyPressed() {
     return;
   }
 
+  if (key == "ArrowUp" || key == "ArrowDown") {
+    Selector.manejarTecla(key);
+    return false;
+  }
+
   Selector.manejarTecla(key);
+}
+
+// clic barra
+function mousePressed() {
+  if (microActivo == false) {
+    return;
+  }
+
+  if (mouseY < 140 || mouseY > 176 || mouseX < 20 || mouseX > width - 20) {
+    return;
+  }
+
+  let t = (mouseX - 20) / (width - 40) * instrumental.duration();
+  let i = seccionEn(t);
+
+  if (datosCancion.secciones[i].cantable == true) {
+    irASeccion(i);
+  }
 }
 
 function pulsarMicro() {
@@ -124,7 +256,7 @@ function pulsarGrabar() {
     return;
   }
 
-  if (Selector.activo == false) {
+  if (Selector.activo == false || modoVersion == "descargando") {
     return;
   }
 
@@ -138,11 +270,15 @@ function pulsarGrabar() {
 function pulsarEscuchar() {
   botonEscuchar.elt.blur();
 
-  if (Selector.activo == false) {
+  if (microActivo == false || modoVersion == "descargando") {
     return;
   }
 
-  probarToma(Selector.seccion, Selector.vozDe(Selector.seccion));
+  if (faseSeccion == "cuenta" || faseSeccion == "grabando") {
+    return;
+  }
+
+  escucharSeccion();
 }
 
 function pulsarCancion() {

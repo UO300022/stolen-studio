@@ -1,0 +1,80 @@
+/* pagina */
+body {
+  margin: 0;
+  background: #1e1e1e;
+  color: #ddd;
+  font-family: sans-serif;
+}
+
+#pagina {
+  display: grid;
+  grid-template-columns: 800px 260px;
+  gap: 20px;
+  justify-content: center;
+  align-content: center;
+  min-height: 100vh;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+canvas {
+  display: block;
+  border-radius: 6px;
+}
+
+/* estrecho */
+@media (max-width: 1120px) {
+  #pagina {
+    grid-template-columns: 800px;
+  }
+}
+
+/* grupos */
+.grupo {
+  background: #2a2a2a;
+  border-radius: 6px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.titulo {
+  font-size: 12px;
+  color: #999;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+/* botones */
+button {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px;
+  background: #3a3a3a;
+  color: #eee;
+  border: 1px solid #555;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #4a4a4a;
+}
+
+/* sliders */
+.fila {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+input[type=range] {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+/* teclas */
+.teclas {
+  font-size: 13px;
+  line-height: 1.7;
+}

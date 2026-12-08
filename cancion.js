@@ -9,6 +9,8 @@ let posicion = 0;
 let momentoInicio = 0;
 let siguienteParada = -1;
 let volumenVoz = 1;
+let volumenMusica = 1;
+let volumenTuVoz = 1;
 
 // fases
 let faseSeccion = "nada";
@@ -17,6 +19,7 @@ let faseSeccion = "nada";
 let modoVersion = "nada";
 let grabadorVersion;
 let archivoVersion;
+let versionLista = false;
 
 // carga
 function cargarCancion() {
@@ -53,14 +56,40 @@ function volumenVozEn(t) {
   if (datosCancion.secciones[i].cantable == true && Selector.vozDe(i) != null) {
     return 0;
   }
-  return 1;
+  return sliderVoz.value() / 100;
+}
+
+// volumenes
+function aplicarVolumenes(t) {
+  let m = sliderMusica.value() / 100;
+  if (m != volumenMusica) {
+    instrumental.setVolume(m, 0.05);
+    volumenMusica = m;
+  }
+
+  let v = volumenVozEn(t);
+  if (v != volumenVoz) {
+    vozOriginal.setVolume(v, 0.05);
+    volumenVoz = v;
+  }
+
+  let tu = sliderTuVoz.value() / 100;
+  if (tu != volumenTuVoz) {
+    for (let i = 0; i < Selector.tomas.length; i++) {
+      for (let j = 0; j < Selector.tomas[i].length; j++) {
+        Selector.tomas[i][j].setVolume(tu, 0.05);
+      }
+    }
+    volumenTuVoz = tu;
+  }
 }
 
 // sonar
 function sonarDesde(segundo, conVoz) {
   posicion = segundo;
   momentoInicio = getAudioContext().currentTime + 0.1;
-  instrumental.play(0.1, 1, 1, segundo);
+  volumenMusica = sliderMusica.value() / 100;
+  instrumental.play(0.1, 1, volumenMusica, segundo);
 
   if (conVoz == true) {
     volumenVoz = volumenVozEn(segundo);
@@ -81,6 +110,12 @@ function pararCancion() {
   }
 
   cancionSonando = false;
+
+  // cortar version
+  if (modoVersion == "escuchando") {
+    modoVersion = "nada";
+    botonVersion.html("Escuchar mi versión");
+  }
 }
 
 // tomas
@@ -89,8 +124,10 @@ function ponerToma(seccion, toma) {
   let espera = momentoInicio - getAudioContext().currentTime + inicio - posicion;
   let retraso = sliderRetraso.value() / 1000;
 
+  volumenTuVoz = sliderTuVoz.value() / 100;
+
   if (retraso < toma.duration()) {
-    toma.play(espera, 1, 1, retraso);
+    toma.play(espera, 1, volumenTuVoz, retraso);
   }
 }
 
@@ -106,6 +143,15 @@ function ponerTomas() {
 // cantables
 function buscarCantable(desde) {
   for (let i = desde; i < datosCancion.secciones.length; i++) {
+    if (datosCancion.secciones[i].cantable == true) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function buscarCantableAntes(desde) {
+  for (let i = desde; i >= 0; i--) {
     if (datosCancion.secciones[i].cantable == true) {
       return i;
     }
@@ -138,15 +184,97 @@ function probarToma(seccion, toma) {
 
   pararCancion();
   posicion = datosCancion.secciones[seccion].inicio;
-  faseSeccion = "nada";
+  faseSeccion = "probando";
 
+  // sin toma
   if (toma == null) {
+    sonarDesde(posicion, true);
     return;
   }
 
-  faseSeccion = "probando";
   sonarDesde(posicion, false);
   ponerToma(seccion, toma);
+}
+
+// espacio
+function escucharSeccion() {
+  if (Selector.activo == false) {
+    return;
+  }
+
+  if (faseSeccion == "probando") {
+    pararCancion();
+    posicion = datosCancion.secciones[Selector.seccion].inicio;
+    faseSeccion = "nada";
+    return;
+  }
+
+  probarToma(Selector.seccion, Selector.vozDe(Selector.seccion));
+}
+
+// navegar
+function irASeccion(i) {
+  if (i == -1) {
+    return;
+  }
+
+  if (faseSeccion == "cuenta" || faseSeccion == "grabando") {
+    return;
+  }
+
+  if (modoVersion == "descargando") {
+    return;
+  }
+
+  pararCancion();
+  faseSeccion = "nada";
+  cancionTerminada = false;
+  posicion = datosCancion.secciones[i].inicio;
+  siguienteParada = i;
+  Selector.abrir(i);
+}
+
+function seccionActual() {
+  if (Selector.activo == true) {
+    return Selector.seccion;
+  }
+  return seccionEn(tiempoCancion());
+}
+
+function seccionSiguiente() {
+  // sonando normal
+  if (Selector.activo == false && cancionSonando == true && siguienteParada != -1) {
+    irASeccion(siguienteParada);
+    return;
+  }
+
+  let actual = seccionActual();
+  let i = buscarCantable(actual + 1);
+  if (i == -1 && datosCancion.secciones[actual].cantable == true) {
+    i = actual;
+  }
+  irASeccion(i);
+}
+
+function seccionAnterior() {
+  let actual = seccionActual();
+  let i = buscarCantableAntes(actual - 1);
+  if (i == -1 && datosCancion.secciones[actual].cantable == true) {
+    i = actual;
+  }
+  irASeccion(i);
+}
+
+// esc
+function cancelarGrabacion() {
+  if (faseSeccion == "grabando") {
+    tomaCancelada = true;
+    pararGrabar();
+  }
+
+  pararCancion();
+  posicion = datosCancion.secciones[Selector.seccion].inicio;
+  faseSeccion = "nada";
 }
 
 // seguir
@@ -165,6 +293,7 @@ function actualizarCancion() {
   }
 
   let t = tiempoCancion();
+  aplicarVolumenes(t);
 
   if (faseSeccion != "nada") {
     let s = datosCancion.secciones[Selector.seccion];
@@ -185,12 +314,6 @@ function actualizarCancion() {
     return;
   }
 
-  let v = volumenVozEn(t);
-  if (v != volumenVoz) {
-    vozOriginal.setVolume(v, 0.05);
-    volumenVoz = v;
-  }
-
   if (siguienteParada != -1 && t >= datosCancion.secciones[siguienteParada].inicio) {
     pararCancion();
     posicion = datosCancion.secciones[siguienteParada].inicio;
@@ -202,6 +325,7 @@ function actualizarCancion() {
     pararCancion();
     posicion = instrumental.duration();
     cancionTerminada = true;
+    versionLista = true;
 
     if (modoVersion == "descargando") {
       grabadorVersion.stop();
@@ -227,6 +351,8 @@ function escucharVersion() {
     return;
   }
 
+  pararCancion();
+  faseSeccion = "nada";
   modoVersion = "escuchando";
   botonVersion.html("Parar");
   siguienteParada = -1;
@@ -245,6 +371,8 @@ function descargarVersion() {
   if (grabadorVersion == null) {
     grabadorVersion = new p5.SoundRecorder();
   }
+  pararCancion();
+  faseSeccion = "nada";
   archivoVersion = new p5.SoundFile();
   grabadorVersion.record(archivoVersion, 0, guardarVersion);
 
@@ -317,12 +445,16 @@ function dibujarEstadoCancion() {
     texto = "Sonando tu versión";
   } else if (faseSeccion == "cuenta") {
     let falta = datosCancion.secciones[Selector.seccion].inicio - t;
-    texto = "Preparado... grabas en " + nf(max(0, falta), 1, 1) + " s";
+    texto = "Preparado... grabas en " + nf(max(0, falta), 1, 1) + " s   (Esc: cancelar)";
   } else if (faseSeccion == "grabando") {
-    texto = "Grabando " + datosCancion.secciones[Selector.seccion].nombre;
+    texto = "Grabando " + datosCancion.secciones[Selector.seccion].nombre + "   (Esc: cancelar)";
   } else if (faseSeccion == "probando") {
-    let n = Selector.elegida[Selector.seccion] + 1;
-    texto = "Sonando: toma " + n + " de " + datosCancion.secciones[Selector.seccion].nombre;
+    let nombre = datosCancion.secciones[Selector.seccion].nombre;
+    if (Selector.vozDe(Selector.seccion) == null) {
+      texto = "Sonando: voz original en " + nombre;
+    } else {
+      texto = "Sonando: toma " + (Selector.elegida[Selector.seccion] + 1) + " de " + nombre;
+    }
   } else if (cancionTerminada == true) {
     textSize(28);
     texto = "Fin de la canción";
@@ -352,7 +484,7 @@ function dibujarEstadoCancion() {
     text("Parado en: " + datosCancion.secciones[Selector.seccion].nombre, width / 2, 225);
 
     textSize(16);
-    text("GRABAR (o tecla R): cantar esta parte", width / 2, 265);
+    text("R: grabar    ESPACIO: escuchar    ← →: otra sección", width / 2, 265);
     text("↑ ↓: cambiar de toma    ENTER: seguir la canción", width / 2, 290);
 
     fill(170);

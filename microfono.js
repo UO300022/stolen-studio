@@ -8,6 +8,7 @@ let grabacion;
 
 let microActivo = false;
 let grabando = false;
+let tomaCancelada = false;
 
 function iniciarMicro() {
   userStartAudio();
@@ -38,6 +39,12 @@ function pararGrabar() {
 
 // guardar toma
 function guardarToma() {
+  // cancelada
+  if (tomaCancelada == true) {
+    tomaCancelada = false;
+    return;
+  }
+
   Selector.añadirToma(grabacion);
 }
 
