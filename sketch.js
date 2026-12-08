@@ -123,18 +123,15 @@ function setup() {
     "<b>← →</b> sección anterior / siguiente<br>" +
     "<b>Espacio</b> escuchar / parar<br>" +
     "<b>R</b> grabar<br>" +
-    "<b>↑ ↓</b> cambiar de toma<br>" +
+    "<b>↑ ↓</b> original, silencio o tomas<br>" +
+    "<b>G</b> usar en su grupo<br>" +
     "<b>Enter</b> seguir la canción<br>" +
     "<b>Esc</b> cancelar grabación"
   );
   lista.parent(grupoTeclas);
 
   // selector
-  Selector.iniciar();
-
-  Selector.alCambiar = probarToma;
-
-  Selector.alCerrar = seguirCancion;
+  iniciarSelector(0);
 }
 
 // grupo
@@ -252,7 +249,7 @@ function draw() {
     rect(15, 70, 470, 56, 4);
     textSize(14);
     textAlign(LEFT, CENTER);
-    Selector.dibujar(20, 87);
+    dibujarSelector(20, 87);
 
     if (grabando == true) {
       fill(230, 50, 50);
@@ -299,11 +296,11 @@ function keyPressed() {
   }
 
   if (key == "ArrowUp" || key == "ArrowDown") {
-    Selector.manejarTecla(key);
+    manejarTeclaSelector(key);
     return false;
   }
 
-  Selector.manejarTecla(key);
+  manejarTeclaSelector(key);
 }
 
 // clic barra
@@ -339,7 +336,7 @@ function pulsarGrabar() {
     return;
   }
 
-  if (Selector.activo == false || modoVersion == "descargando") {
+  if (selectorActivo == false || modoVersion == "descargando") {
     return;
   }
 
@@ -367,7 +364,7 @@ function pulsarEscuchar() {
 function pulsarCancion() {
   botonCancion.elt.blur();
 
-  if (microActivo == false || hayCancion() == false || cancionSonando == true || Selector.activo == true) {
+  if (microActivo == false || hayCancion() == false || cancionSonando == true || selectorActivo == true) {
     return;
   }
 

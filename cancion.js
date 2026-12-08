@@ -52,7 +52,7 @@ function elegirCancion(n) {
   }
 
   // vaciar
-  Selector.iniciar();
+  iniciarSelector(0);
   cancionSonando = false;
   cancionTerminada = false;
   versionLista = false;
@@ -78,6 +78,7 @@ function piezaCargada() {
   piezas = piezas + 1;
   if (piezas == 3) {
     cargando = false;
+    iniciarSelector(datosCancion.secciones.length);
   }
 }
 
@@ -112,7 +113,7 @@ function seccionEn(t) {
 // volumen voz
 function volumenVozEn(t) {
   let i = seccionEn(t);
-  if (datosCancion.secciones[i].cantable == true && Selector.vozDe(i) != null) {
+  if (datosCancion.secciones[i].cantable == true && opcion[i] != "original") {
     return 0;
   }
   return sliderVoz.value() / 100;
@@ -134,9 +135,9 @@ function aplicarVolumenes(t) {
 
   let tu = sliderTuVoz.value() / 100;
   if (tu != volumenTuVoz) {
-    for (let i = 0; i < Selector.tomas.length; i++) {
-      for (let j = 0; j < Selector.tomas[i].length; j++) {
-        Selector.tomas[i][j].setVolume(tu, 0.05);
+    for (let i = 0; i < tomas.length; i++) {
+      for (let j = 0; j < tomas[i].length; j++) {
+        tomas[i][j].setVolume(tu, 0.05);
       }
     }
     volumenTuVoz = tu;
@@ -162,9 +163,9 @@ function pararCancion() {
   instrumental.stop();
   vozOriginal.stop();
 
-  for (let i = 0; i < Selector.tomas.length; i++) {
-    for (let j = 0; j < Selector.tomas[i].length; j++) {
-      Selector.tomas[i][j].stop();
+  for (let i = 0; i < tomas.length; i++) {
+    for (let j = 0; j < tomas[i].length; j++) {
+      tomas[i][j].stop();
     }
   }
 
@@ -185,14 +186,18 @@ function ponerToma(seccion, toma) {
 
   volumenTuVoz = sliderTuVoz.value() / 100;
 
+  // cortar al final
+  let s = datosCancion.secciones[seccion];
+  let dura = min(toma.duration() - retraso, s.fin - s.inicio);
+
   if (retraso < toma.duration()) {
-    toma.play(espera, 1, volumenTuVoz, retraso);
+    toma.play(espera, 1, volumenTuVoz, retraso, dura);
   }
 }
 
 function ponerTomas() {
   for (let i = 0; i < datosCancion.secciones.length; i++) {
-    let toma = Selector.vozDe(i);
+    let toma = vozDe(i);
     if (toma != null && datosCancion.secciones[i].inicio >= posicion) {
       ponerToma(i, toma);
     }
@@ -230,13 +235,13 @@ function empezarCancion() {
 // grabar seccion
 function grabarSeccion() {
   pararCancion();
-  let inicio = datosCancion.secciones[Selector.seccion].inicio;
+  let inicio = datosCancion.secciones[seccionSelector].inicio;
   faseSeccion = "cuenta";
   sonarDesde(max(0, inicio - 2), false);
 }
 
-// probar toma
-function probarToma(seccion, toma) {
+// probar seccion
+function probarSeccion(seccion) {
   if (faseSeccion == "cuenta" || faseSeccion == "grabando") {
     return;
   }
@@ -244,6 +249,7 @@ function probarToma(seccion, toma) {
   pararCancion();
   posicion = datosCancion.secciones[seccion].inicio;
   faseSeccion = "probando";
+  let toma = vozDe(seccion);
 
   // sin toma
   if (toma == null) {
@@ -257,18 +263,18 @@ function probarToma(seccion, toma) {
 
 // espacio
 function escucharSeccion() {
-  if (Selector.activo == false) {
+  if (selectorActivo == false) {
     return;
   }
 
   if (faseSeccion == "probando") {
     pararCancion();
-    posicion = datosCancion.secciones[Selector.seccion].inicio;
+    posicion = datosCancion.secciones[seccionSelector].inicio;
     faseSeccion = "nada";
     return;
   }
 
-  probarToma(Selector.seccion, Selector.vozDe(Selector.seccion));
+  probarSeccion(seccionSelector);
 }
 
 // navegar
@@ -290,19 +296,19 @@ function irASeccion(i) {
   cancionTerminada = false;
   posicion = datosCancion.secciones[i].inicio;
   siguienteParada = i;
-  Selector.abrir(i);
+  abrirSelector(i);
 }
 
 function seccionActual() {
-  if (Selector.activo == true) {
-    return Selector.seccion;
+  if (selectorActivo == true) {
+    return seccionSelector;
   }
   return seccionEn(tiempoCancion());
 }
 
 function seccionSiguiente() {
   // sonando normal
-  if (Selector.activo == false && cancionSonando == true && siguienteParada != -1) {
+  if (selectorActivo == false && cancionSonando == true && siguienteParada != -1) {
     irASeccion(siguienteParada);
     return;
   }
@@ -332,12 +338,12 @@ function cancelarGrabacion() {
   }
 
   pararCancion();
-  posicion = datosCancion.secciones[Selector.seccion].inicio;
+  posicion = datosCancion.secciones[seccionSelector].inicio;
   faseSeccion = "nada";
 }
 
 // seguir
-function seguirCancion(seccion, toma) {
+function seguirCancion(seccion) {
   pararCancion();
   faseSeccion = "nada";
   siguienteParada = buscarCantable(seccion + 1);
@@ -355,7 +361,7 @@ function actualizarCancion() {
   aplicarVolumenes(t);
 
   if (faseSeccion != "nada") {
-    let s = datosCancion.secciones[Selector.seccion];
+    let s = datosCancion.secciones[seccionSelector];
 
     if (faseSeccion == "cuenta" && t >= s.inicio) {
       empezarGrabar();
@@ -376,7 +382,7 @@ function actualizarCancion() {
   if (siguienteParada != -1 && t >= datosCancion.secciones[siguienteParada].inicio) {
     pararCancion();
     posicion = datosCancion.secciones[siguienteParada].inicio;
-    Selector.abrir(siguienteParada);
+    abrirSelector(siguienteParada);
     return;
   }
 
@@ -463,13 +469,15 @@ function dibujarSecciones() {
 
     if (s.cantable == false) {
       fill(80);
-    } else if (Selector.vozDe(i) != null) {
+    } else if (opcion[i] == "toma") {
       fill(220, 130, 50);
+    } else if (opcion[i] == "silencio") {
+      fill(130, 70, 160);
     } else {
       fill(60, 170, 160);
     }
 
-    if (Selector.activo == true && Selector.seccion == i) {
+    if (selectorActivo == true && seccionSelector == i) {
       stroke(255);
     } else {
       stroke(30);
@@ -503,17 +511,13 @@ function dibujarEstadoCancion() {
   } else if (modoVersion == "escuchando") {
     texto = "Sonando tu versión";
   } else if (faseSeccion == "cuenta") {
-    let falta = datosCancion.secciones[Selector.seccion].inicio - t;
+    let falta = datosCancion.secciones[seccionSelector].inicio - t;
     texto = "Preparado... grabas en " + nf(max(0, falta), 1, 1) + " s   (Esc: cancelar)";
   } else if (faseSeccion == "grabando") {
-    texto = "Grabando " + datosCancion.secciones[Selector.seccion].nombre + "   (Esc: cancelar)";
+    texto = "Grabando " + datosCancion.secciones[seccionSelector].nombre + "   (Esc: cancelar)";
   } else if (faseSeccion == "probando") {
-    let nombre = datosCancion.secciones[Selector.seccion].nombre;
-    if (Selector.vozDe(Selector.seccion) == null) {
-      texto = "Sonando: voz original en " + nombre;
-    } else {
-      texto = "Sonando: toma " + (Selector.elegida[Selector.seccion] + 1) + " de " + nombre;
-    }
+    let nombre = datosCancion.secciones[seccionSelector].nombre;
+    texto = "Sonando: " + textoOpcion(seccionSelector) + " en " + nombre;
   } else if (cancionTerminada == true) {
     textSize(28);
     texto = "Fin de la canción";
@@ -522,35 +526,33 @@ function dibujarEstadoCancion() {
     let s = datosCancion.secciones[i];
     if (s.cantable == false) {
       texto = s.nombre;
-    } else if (Selector.vozDe(i) != null) {
-      texto = "Sonando: tu toma " + (Selector.elegida[i] + 1) + " en " + s.nombre;
     } else {
-      texto = "Sonando: voz original en " + s.nombre;
+      texto = "Sonando: " + textoOpcion(i) + " en " + s.nombre;
     }
-  } else if (posicion == 0 && Selector.activo == false) {
+  } else if (posicion == 0 && selectorActivo == false) {
     texto = "Pulsa \"Empezar canción\"";
   }
 
   text(texto, width / 2, 205);
 
   // parado
-  if (Selector.activo == true && faseSeccion == "nada" && cancionSonando == false) {
+  if (selectorActivo == true && faseSeccion == "nada" && cancionSonando == false) {
     fill(30, 235);
     rect(60, 190, 680, 300, 6);
 
     fill(255);
     textSize(26);
-    text("Parado en: " + datosCancion.secciones[Selector.seccion].nombre, width / 2, 215);
+    text("Parado en: " + datosCancion.secciones[seccionSelector].nombre, width / 2, 215);
 
     textSize(14);
     text("R: grabar    ESPACIO: escuchar    ← →: otra sección", width / 2, 245);
-    text("↑ ↓: cambiar de toma    ENTER: seguir la canción", width / 2, 265);
+    text("↑ ↓: original, silencio o tomas    G: usar en su grupo    ENTER: seguir", width / 2, 265);
 
     fill(170);
     textSize(13);
     text("Si no grabas nada, se queda la voz original", width / 2, 285);
 
-    dibujarLetraSeccion(Selector.seccion);
+    dibujarLetraSeccion(seccionSelector);
   }
 }
 

@@ -45,7 +45,7 @@ function guardarToma() {
     return;
   }
 
-  Selector.añadirToma(grabacion);
+  añadirToma(grabacion);
 }
 
 // barras
