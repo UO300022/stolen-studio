@@ -13,6 +13,11 @@ let volumenVoz = 1;
 // fases
 let faseSeccion = "nada";
 
+// mi version
+let modoVersion = "nada";
+let grabadorVersion;
+let archivoVersion;
+
 // carga
 function cargarCancion() {
   datosCancion = loadJSON("canciones/toxic/cancion.json");
@@ -110,6 +115,7 @@ function buscarCantable(desde) {
 
 function empezarCancion() {
   cancionTerminada = false;
+  modoVersion = "nada";
   faseSeccion = "nada";
   siguienteParada = buscarCantable(0);
   sonarDesde(0, true);
@@ -196,7 +202,56 @@ function actualizarCancion() {
     pararCancion();
     posicion = instrumental.duration();
     cancionTerminada = true;
+
+    if (modoVersion == "descargando") {
+      grabadorVersion.stop();
+    }
+    modoVersion = "nada";
+    botonVersion.html("Escuchar mi versión");
   }
+}
+
+// escuchar version
+function escucharVersion() {
+  if (modoVersion == "descargando") {
+    return;
+  }
+
+  if (modoVersion == "escuchando") {
+    pararCancion();
+    posicion = instrumental.duration();
+    modoVersion = "nada";
+    botonVersion.html("Escuchar mi versión");
+    return;
+  }
+
+  modoVersion = "escuchando";
+  botonVersion.html("Parar");
+  siguienteParada = -1;
+  sonarDesde(0, true);
+  ponerTomas();
+}
+
+// descargar
+function descargarVersion() {
+  if (modoVersion != "nada") {
+    return;
+  }
+
+  if (grabadorVersion == null) {
+    grabadorVersion = new p5.SoundRecorder();
+  }
+  archivoVersion = new p5.SoundFile();
+  grabadorVersion.record(archivoVersion, 0, guardarVersion);
+
+  modoVersion = "descargando";
+  siguienteParada = -1;
+  sonarDesde(0, true);
+  ponerTomas();
+}
+
+function guardarVersion() {
+  saveSound(archivoVersion, "mi-version-toxic.wav");
 }
 
 // barra secciones
@@ -252,7 +307,11 @@ function dibujarEstadoCancion() {
   let t = tiempoCancion();
   let texto = "";
 
-  if (faseSeccion == "cuenta") {
+  if (modoVersion == "descargando") {
+    texto = "Grabando tu versión... (no toques nada)";
+  } else if (modoVersion == "escuchando") {
+    texto = "Sonando tu versión";
+  } else if (faseSeccion == "cuenta") {
     let falta = datosCancion.secciones[Selector.seccion].inicio - t;
     texto = "Preparado... grabas en " + nf(max(0, falta), 1, 1) + " s";
   } else if (faseSeccion == "grabando") {

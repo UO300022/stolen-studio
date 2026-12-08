@@ -4,6 +4,8 @@ let botonGrabar;
 let botonEscuchar;
 let botonCancion;
 let sliderRetraso;
+let botonVersion;
+let botonDescargar;
 
 // carga
 function preload() {
@@ -24,6 +26,15 @@ function setup() {
 
   botonCancion = createButton("Empezar canción");
   botonCancion.mousePressed(pulsarCancion);
+
+  // fin
+  botonVersion = createButton("Escuchar mi versión");
+  botonVersion.mousePressed(escucharVersion);
+  botonVersion.hide();
+
+  botonDescargar = createButton("Descargar");
+  botonDescargar.mousePressed(descargarVersion);
+  botonDescargar.hide();
 
   // retraso
   sliderRetraso = createSlider(0, 300, 0, 5);
@@ -46,6 +57,14 @@ function draw() {
     text("Pulsa \"Activar micrófono\" para empezar", width / 2, height / 2);
   } else {
     actualizarCancion();
+
+    if (cancionTerminada == true) {
+      botonVersion.show();
+      botonDescargar.show();
+    } else {
+      botonVersion.hide();
+      botonDescargar.hide();
+    }
 
     dibujarVolumen();
 
