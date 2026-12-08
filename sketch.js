@@ -127,7 +127,6 @@ function setup() {
     "<b>Enter</b> seguir la canción<br>" +
     "<b>Esc</b> cancelar grabación"
   );
-  lista.class("teclas");
   lista.parent(grupoTeclas);
 
   // selector
