@@ -461,6 +461,16 @@ function guardarVersion() {
   saveSound(archivoVersion, "mi-version-" + idCargada + ".wav");
 }
 
+// brillo neon
+function brillo(color, desenfoque) {
+  drawingContext.shadowColor = color;
+  drawingContext.shadowBlur = desenfoque;
+}
+
+function sinBrillo() {
+  drawingContext.shadowBlur = 0;
+}
+
 // barra secciones
 function dibujarSecciones() {
   let x0 = 20;
@@ -476,35 +486,42 @@ function dibujarSecciones() {
     let s = datosCancion.secciones[i];
     let x = x0 + s.inicio / duracion * ancho;
     let w = (s.fin - s.inicio) / duracion * ancho;
+    let colorTexto = color(255);
 
     if (s.cantable == false) {
-      fill(80);
+      fill(58, 38, 92);
+      colorTexto = color(185, 155, 220);
     } else if (opcion[i] == "toma") {
-      fill(220, 130, 50);
+      fill(255, 46, 147);
     } else if (opcion[i] == "silencio") {
-      fill(130, 70, 160);
+      fill(120, 80, 190);
     } else {
-      fill(60, 170, 160);
+      fill(0, 214, 230);
+      colorTexto = color(22, 10, 42);
     }
 
     if (selectorActivo == true && seccionSelector == i) {
       stroke(255);
+      brillo("rgba(255, 255, 255, 0.9)", 14);
     } else {
-      stroke(30);
+      stroke(22, 10, 42);
     }
     strokeWeight(2);
-    rect(x, y, w, alto);
+    rect(x, y, w, alto, 5);
+    sinBrillo();
     noStroke();
 
     if (textWidth(s.nombre) < w - 6) {
-      fill(255);
+      fill(colorTexto);
       text(s.nombre, x + w / 2, y + alto / 2);
     }
   }
 
   let px = x0 + tiempoCancion() / duracion * ancho;
-  fill(255);
-  rect(px - 1, y - 5, 2, alto + 10);
+  fill(255, 240, 120);
+  brillo("#ffd24d", 10);
+  rect(px - 1, y - 5, 3, alto + 10, 2);
+  sinBrillo();
 }
 
 // textos
@@ -547,19 +564,26 @@ function dibujarEstadoCancion() {
 
   // parado
   if (selectorActivo == true && faseSeccion == "nada" && cancionSonando == false) {
-    fill(30, 235);
-    rect(60, 190, 680, 300, 6);
+    fill(22, 10, 42, 240);
+    stroke(255, 46, 147, 140);
+    strokeWeight(1);
+    rect(60, 190, 680, 300, 14);
+    noStroke();
 
-    fill(255);
+    fill(255, 120, 185);
+    brillo("#ff2e93", 14);
     textSize(26);
     text("Parado en: " + datosCancion.secciones[seccionSelector].nombre, width / 2, 215);
+    sinBrillo();
+
+    fill(255);
 
     textSize(14);
     text("R: grabar    ESPACIO: escuchar    ← →: otra sección", width / 2, 245);
     text("↑ ↓: original, silencio o tomas    G: usar en su grupo    ENTER: seguir", width / 2, 265);
     text("E: efecto de la toma    1-9: sonidos (si grabas, se quedan en la toma)", width / 2, 285);
 
-    fill(170);
+    fill(185, 155, 220);
     textSize(13);
     text("Si no grabas nada, se queda la voz original", width / 2, 305);
 
@@ -607,15 +631,20 @@ function dibujarLetra() {
     siguiente = letra[i].texto;
   }
 
-  fill(30, 235);
-  rect(20, 225, width - 40, 75, 6);
+  fill(22, 10, 42, 235);
+  stroke(255, 46, 147, 110);
+  strokeWeight(1);
+  rect(20, 225, width - 40, 75, 14);
+  noStroke();
 
   textAlign(CENTER, CENTER);
   fill(255);
+  brillo("#ff2e93", 16);
   textSize(26);
   text(actual, width / 2, 248);
+  sinBrillo();
 
-  fill(150);
+  fill(185, 155, 220);
   textSize(16);
   text(siguiente, width / 2, 282);
 }
@@ -636,7 +665,7 @@ function dibujarLetraSeccion(seccion) {
   }
 
   let paso = min(20, 155 / lineas.length);
-  fill(230, 200, 120);
+  fill(255, 190, 110);
   textSize(min(15, paso - 2));
   for (let i = 0; i < lineas.length; i++) {
     text(lineas[i], width / 2, 330 + i * paso);
